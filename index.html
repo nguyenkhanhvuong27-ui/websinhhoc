@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hypofractionation – Tính toán xạ sinh học</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Hypofractionation: tính toán xạ sinh học (mô hình LQ)</h1>
+    <div class="tools">
+      <select id="preset" aria-label="Chọn nhanh α/β"><option value="">Chọn nhanh α/β…</option></select>
+      <button class="sec" id="sample" type="button">Nạp ví dụ lâm sàng</button>
+      <button class="sec" id="copy" type="button">Sao chép tóm tắt</button>
+      <button class="sec" id="print" type="button">In phiếu tính</button>
+    </div>
+  </div>
+  <nav id="tabs" role="tablist">
+    <button data-m="1" class="on">1. BED cơ bản</button>
+    <button data-m="2">2. BED tái sinh</button>
+    <button data-m="3">3. Chuyển đổi phác đồ</button>
+    <button data-m="4">4. Sửa sai phân liều</button>
+    <button data-m="5">5. Đối chiếu</button>
+  </nav>
+</header>
+
+<main>
+  <section class="left card">
+    <h2 id="mtitle"></h2>
+    <p id="mdesc" class="muted"></p>
+    <div id="presetnote" class="note" hidden></div>
+    <form onsubmit="return false">
+      <fieldset><legend>Phác đồ</legend>
+        <label data-m="1 2 3 4">Số phân liều n (buổi)<input id="n" type="number" min="1" step="1"></label>
+        <label data-m="1 2 3 4">Liều mỗi phân liều d (Gy)<input id="d" type="number" min="0" step="any"></label>
+        <label data-m="1 2 3 4">α/β mô bướu (Gy)<input id="abT" type="number" min="0" step="any"></label>
+        <label data-m="1 2 3 4">α/β mô lành, OAR (Gy)<input id="abO" type="number" min="0" step="any"></label>
+      </fieldset>
+
+      <fieldset data-m="1"><legend>So sánh 2 phác đồ</legend>
+        <label class="chk"><input id="cmp" type="checkbox"> So sánh với phác đồ B</label>
+        <label data-m="1" data-x="cmp">Phác đồ B: số phân liều n<input id="nb" type="number" min="1" step="1"></label>
+        <label data-m="1" data-x="cmp">Phác đồ B: liều d (Gy)<input id="db" type="number" min="0" step="any"></label>
+      </fieldset>
+
+      <fieldset data-m="2"><legend>Tái sinh tế bào bướu</legend>
+        <label data-m="2">Tổng thời gian điều trị T (ngày)<input id="T" type="number" min="0" step="any"></label>
+        <label data-m="2">Thời gian khởi phát tái sinh Tk (ngày)<input id="Tk" type="number" min="0" step="any"></label>
+        <label data-m="2">Cách nhập hệ số
+          <select id="kmode"><option value="kd">Nhập trực tiếp K (Gy/ngày)</option><option value="ka">Nhập α và Tpot</option></select></label>
+        <label data-m="2" data-x="kd">K (Gy/ngày)<input id="K" type="number" min="0" step="any"></label>
+        <label data-m="2" data-x="ka">α (Gy⁻¹)<input id="al" type="number" min="0" step="any"></label>
+        <label data-m="2" data-x="ka">Tpot (ngày)<input id="Tp" type="number" min="0" step="any"></label>
+      </fieldset>
+
+      <fieldset data-m="3"><legend>Phác đồ mới</legend>
+        <label data-m="3">Chế độ tính
+          <select id="m3"><option value="m3d">Tìm liều d₂ (nhập n₂)</option><option value="m3n">Tìm số buổi n₂ (nhập d₂)</option></select></label>
+        <label data-m="3" data-x="m3d">Số phân liều mới n₂<input id="n2" type="number" min="1" step="1"></label>
+        <label data-m="3" data-x="m3n">Liều mới d₂ (Gy)<input id="d2" type="number" min="0" step="any"></label>
+      </fieldset>
+
+      <fieldset data-m="4"><legend>Phần đã chiếu sai</legend>
+        <label data-m="4">Số phân liều đã chiếu nₑ<input id="ne" type="number" min="0" step="1"></label>
+        <label data-m="4">Liều thực tế mỗi buổi dₑ (Gy)<input id="de" type="number" min="0" step="any"></label>
+        <label data-m="4">Phương pháp bù
+          <select id="m4"><option value="fix">Giữ số buổi còn lại (m = nₚ − nₑ)</option><option value="tot">Giữ tổng liều (D = Dₚ − Dₑ)</option></select></label>
+      </fieldset>
+      <button id="calc" type="button">Tính toán</button>
+    </form>
+  </section>
+
+  <section class="right">
+    <div id="out" class="card"></div>
+    <div class="card"><h3>Trực quan hóa</h3><div id="charts"></div></div>
+  </section>
+</main>
+<section id="refview" hidden>
+  <h2>Bảng phác đồ đối chiếu</h2>
+  <p class="muted">Bảy phác đồ trong báo cáo có sẵn để đối chiếu. Thêm phác đồ của bạn bằng nút “Thêm vào bảng đối chiếu” ở các module, rồi xuất CSV hoặc in cả trang.</p>
+  <div class="tw"><table id="reft"></table></div>
+  <p class="muted">BED bướu tính theo α/β riêng của từng phác đồ (tuyến tiền liệt 1,5; vú 3,5; phổi 10 Gy); BED mô lành mặc định α/β = 3,0 Gy; số trong ngoặc là EQD2.</p>
+  <div class="refbtn"><button class="sec" id="csv" type="button">Xuất CSV</button><button class="sec" id="print2" type="button">In cả trang</button><button class="sec" id="resetref" type="button">Đưa bảng về dữ liệu báo cáo</button></div>
+</section>
+
+<footer>
+  <p><strong>Miễn trừ trách nhiệm:</strong> chỉ dùng cho học tập, nghiên cứu, tham khảo; không thay thế quyết định của bác sĩ xạ trị và kiểm tra của kỹ sư vật lý y khoa. α/β có độ bất định lớn; mô hình LQ kém tin cậy khi d &gt; 8–10 Gy.</p>
+</footer>
+<script src="script.js"></script>
+</body>
+</html>
